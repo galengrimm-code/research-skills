@@ -1,7 +1,7 @@
 ---
 name: content-update
 version: "1.1.0"
-description: Detect new content for an existing entity archive (or all archives in a topic-area) and append-only update without re-fetching what's already captured. Reads recipe.yaml + MANIFEST.yaml written by /research, /deep-research, and /content-research (v3.0.3+). Use when you want to refresh an existing archive's coverage of a target — new YouTube videos, new blog posts, new podcast episodes — without burning API quota on what you already have. Invoke with `/content-update <path-to-archive>` or `/content-update --topic-area=<Name>`. Trigger phrases: "update X", "refresh X", "pull new content for X".
+description: 'Detect new content for an existing entity archive (or all archives in a topic-area) and append-only update without re-fetching what''s already captured. Reads recipe.yaml + MANIFEST.yaml written by /research, /deep-research, and /content-research (v3.0.3+). Use when you want to refresh an existing archive''s coverage of a target — new YouTube videos, new blog posts, new podcast episodes — without burning API quota on what you already have. Invoke with `/content-update <path-to-archive>` or `/content-update --topic-area=<Name>`. Trigger phrases: "update X", "refresh X", "pull new content for X".'
 allowed-tools: Bash, WebSearch, WebFetch, Agent
 ---
 
