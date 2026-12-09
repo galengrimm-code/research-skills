@@ -41,7 +41,7 @@ If yt-dlp is missing, install it: `python -m pip install --user yt-dlp`
 Key management:
 - SerpAPI: https://serpapi.com (100 free searches/month)
 - Serper: https://serper.dev (2,500 free queries on signup)
-- Firecrawl: https://firecrawl.dev (500 free lifetime credits)
+- Firecrawl: https://firecrawl.dev (finite credit balance; check with the credit-usage call)
 
 ## Input Modes
 
@@ -224,7 +224,7 @@ When to use:
 
 Cost: free, no auth, low rate limits — Wayback is the only reliable counter to silent CVE-disclosure edits.
 
-**Fetch tier strategy — try the cheapest tool that works.** Firecrawl has only 500 lifetime credits; conserve them.
+**Fetch tier strategy — try the cheapest tool that works.** Firecrawl credits are finite; conserve them.
 
 | Tier | Tool | Cost | Use for |
 |---|---|---|---|
@@ -234,13 +234,13 @@ Cost: free, no auth, low rate limits — Wayback is the only reliable counter to
 
 **Default to WebFetch.** Fall back to Firecrawl only when WebFetch returns near-empty content. Pre-flight check on Firecrawl credits:
 ```bash
-curl -s "https://api.firecrawl.dev/v1/team/credit-usage" -H "Authorization: Bearer $FIRECRAWL_API_KEY"
+curl -s "https://api.firecrawl.dev/v2/team/credit-usage" -H "Authorization: Bearer $FIRECRAWL_API_KEY"
 ```
-If <50 credits remaining, warn user and aggressively prefer WebFetch.
+If `data.remainingCredits` < 50, warn user and aggressively prefer WebFetch.
 
 **For articles/web pages, use Firecrawl (tier 2):**
 ```bash
-curl -s -X POST "https://api.firecrawl.dev/v1/scrape" \
+curl -s -X POST "https://api.firecrawl.dev/v2/scrape" \
   -H "Authorization: Bearer $FIRECRAWL_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"url": "TARGET_URL", "formats": ["markdown"]}'
@@ -272,7 +272,7 @@ for f in glob.glob('*.srt'):
 
 **For PDFs, use Firecrawl** (handles PDFs natively):
 ```bash
-curl -s -X POST "https://api.firecrawl.dev/v1/scrape" \
+curl -s -X POST "https://api.firecrawl.dev/v2/scrape" \
   -H "Authorization: Bearer $FIRECRAWL_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"url": "PDF_URL", "formats": ["markdown"]}'

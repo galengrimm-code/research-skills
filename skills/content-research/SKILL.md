@@ -36,7 +36,7 @@ python -c "import youtube_transcript_api" 2>&1 || python -m pip install youtube-
 Signup links if keys missing:
 - SerpAPI: https://serpapi.com (100 free/month)
 - Serper: https://serper.dev (2,500 free signup)
-- Firecrawl: https://firecrawl.dev (500 free lifetime — tight budget, use sparingly)
+- Firecrawl: https://firecrawl.dev (finite credit balance — use sparingly)
 
 ---
 
@@ -265,9 +265,9 @@ Authenticated GitHub calls run at 5,000 req/hour — well above what a single ar
 
 **Firecrawl budget management.** Entity archives are credit-heavy by nature (often 30-80 pages per run). Pre-flight check before starting:
 ```bash
-curl -s "https://api.firecrawl.dev/v1/team/credit-usage" -H "Authorization: Bearer $FIRECRAWL_API_KEY"
+curl -s "https://api.firecrawl.dev/v2/team/credit-usage" -H "Authorization: Bearer $FIRECRAWL_API_KEY"
 ```
-If <100 credits remaining and the archive will need 30+ pages, warn the user before proceeding — either upgrade Firecrawl, use WebFetch fallback (slower fidelity), or scope down the archive (skip retail pages, skip parent-entity sites). The skill should not silently burn through the last 100 credits.
+If `data.remainingCredits` < 100 and the archive will need 30+ pages, warn the user before proceeding — either upgrade Firecrawl, use WebFetch fallback (slower fidelity), or scope down the archive (skip retail pages, skip parent-entity sites). The skill should not silently burn through the last 100 credits.
 
 **WebFetch tier (Claude built-in, free) is useful for:** Wikipedia entries, .edu/.gov pages about the target, simple blog posts the target is referenced in. Reserve Firecrawl for the target's own marketing site (typically JS-heavy), shop pages, complex modern WordPress sites.
 
@@ -280,7 +280,7 @@ Fire off parallel Firecrawl scrapes for every discovered sitemap URL. **Bash `&`
 for url in "${urls[@]}"; do
   slug=$(echo "$url" | sed 's|https://DOMAIN/||' | sed 's|/$||' | sed 's|/|_|g')
   [ -z "$slug" ] && slug="home"
-  curl -s -X POST "https://api.firecrawl.dev/v1/scrape" \
+  curl -s -X POST "https://api.firecrawl.dev/v2/scrape" \
     -H "Authorization: Bearer $FIRECRAWL_API_KEY" \
     -H "Content-Type: application/json" \
     -d "{\"url\": \"$url\", \"formats\": [\"markdown\"]}" > "/tmp/scrape_${slug}.json" &
@@ -378,7 +378,7 @@ Parse `_raw/listennotes_podcasts_by.json` and `_raw/listennotes_episodes_about.j
 
 ```bash
 # LEGACY: only when Listen Notes returns no results for the target
-curl -s -X POST "https://api.firecrawl.dev/v1/scrape" -H "Authorization: Bearer $FIRECRAWL_API_KEY" \
+curl -s -X POST "https://api.firecrawl.dev/v2/scrape" -H "Authorization: Bearer $FIRECRAWL_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"url": "URL", "formats": ["markdown"]}' > /tmp/pod.json
 ```
@@ -716,7 +716,7 @@ If versioning was applied, append `(v{N})` to the Saved path. If a new topic-are
 
 ## API Budget Guidance
 
-Firecrawl is the tightest budget — 500 lifetime credits. Typical runs:
+Firecrawl is the tightest budget (finite credits; balance is `data.remainingCredits` from the call below). Typical runs:
 
 | Target type | Firecrawl | SerpAPI | Serper |
 |-------------|-----------|---------|--------|
@@ -731,7 +731,7 @@ Firecrawl is the tightest budget — 500 lifetime credits. Typical runs:
 
 Check remaining credits any time:
 ```bash
-curl -s "https://api.firecrawl.dev/v1/team/credit-usage" -H "Authorization: Bearer $FIRECRAWL_API_KEY"
+curl -s "https://api.firecrawl.dev/v2/team/credit-usage" -H "Authorization: Bearer $FIRECRAWL_API_KEY"
 ```
 
 ---

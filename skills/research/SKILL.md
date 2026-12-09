@@ -28,7 +28,7 @@ python -c "import youtube_transcript_api" 2>&1 || python -m pip install youtube-
 If keys show blank, tell the user `~/.claude/skills/deep-research/.env` is missing and link to signup:
 - SerpAPI: https://serpapi.com (100 free searches/month) — keys at https://serpapi.com/manage-api-key
 - Serper: https://serper.dev (2,500 free queries on signup) — keys at https://serper.dev/api-keys
-- Firecrawl: https://firecrawl.dev (500 free lifetime credits) — keys at https://www.firecrawl.dev/app/api-keys
+- Firecrawl: https://firecrawl.dev (finite credit balance; check with the credit-usage call) — keys at https://www.firecrawl.dev/app/api-keys
 
 ## Input Modes
 
@@ -314,7 +314,7 @@ If a free PDF URL is found, route through Firecrawl in Step 4 like any other PDF
 
 Scrape discovered URLs. Parallelize with Agent subagents (up to 5 concurrent).
 
-**Fetch tier strategy — try the cheapest tool that works.** Firecrawl has only 500 lifetime credits; squander them and they're gone. Static pages don't need Firecrawl. Default order:
+**Fetch tier strategy — try the cheapest tool that works.** Firecrawl credits are finite; spend them where WebFetch fails. Static pages don't need Firecrawl. Default order:
 
 | Tier | Tool | Cost | Use for |
 |---|---|---|---|
@@ -326,13 +326,13 @@ Scrape discovered URLs. Parallelize with Agent subagents (up to 5 concurrent).
 
 **Pre-flight Firecrawl credit check** (run once at start of substantive runs):
 ```bash
-curl -s "https://api.firecrawl.dev/v1/team/credit-usage" -H "Authorization: Bearer $FIRECRAWL_API_KEY"
+curl -s "https://api.firecrawl.dev/v2/team/credit-usage" -H "Authorization: Bearer $FIRECRAWL_API_KEY"
 ```
-If remaining credits < 50, warn the user and bias more aggressively toward WebFetch.
+If `data.remainingCredits` < 50, warn the user and bias more aggressively toward WebFetch.
 
 **Articles / blog posts / docs — Firecrawl (tier 2):**
 ```bash
-curl -s -X POST "https://api.firecrawl.dev/v1/scrape" \
+curl -s -X POST "https://api.firecrawl.dev/v2/scrape" \
   -H "Authorization: Bearer $FIRECRAWL_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"url": "TARGET_URL", "formats": ["markdown"]}'
@@ -360,7 +360,7 @@ for f in glob.glob('*.srt'):
 
 **PDFs — Firecrawl handles natively:**
 ```bash
-curl -s -X POST "https://api.firecrawl.dev/v1/scrape" \
+curl -s -X POST "https://api.firecrawl.dev/v2/scrape" \
   -H "Authorization: Bearer $FIRECRAWL_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"url": "PDF_URL", "formats": ["markdown"]}'
