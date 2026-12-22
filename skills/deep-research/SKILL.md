@@ -282,7 +282,7 @@ curl -s -X POST "https://api.firecrawl.dev/v2/scrape" \
 
 **Fallback chain if Firecrawl fails:**
 1. Try WebFetch (built-in Claude tool)
-2. Try Playwright: `playwright-cli goto URL` then `playwright-cli snapshot`
+2. Try Playwright: `playwright-cli open URL`, then `playwright-cli snapshot`, then `playwright-cli close` (playwright-cli 0.1.x needs `open` before `goto` works)
 3. If all fail, note in output: "Source unavailable, analysis based on available context"
 
 ### Step 3.5: TRACE evidence chains (NEW v3.4.0)
