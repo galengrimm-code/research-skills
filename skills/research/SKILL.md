@@ -14,7 +14,7 @@ General-purpose internet research. Same plumbing as `/deep-research` (SerpAPI, S
 Reuse the deep-research skill's API keys. One source of truth — no duplicate `.env`.
 
 ```bash
-source ~/.claude/skills/deep-research/.env && echo "Keys: SERPAPI=${SERPAPI_KEY:+OK} SERPER=${SERPER_API_KEY:+OK} FIRECRAWL=${FIRECRAWL_API_KEY:+OK} OPENALEX=${OPENALEX_KEY:+OK} UNPAYWALL=${UNPAYWALL_EMAIL:+OK} EXA=${EXA_API_KEY:+OK} GITHUB=${GITHUB_TOKEN:+OK} LISTEN=${LISTEN_API_KEY:+OK}"
+source ~/.claude/skills/deep-research/.env && echo "Keys: SERPAPI=${SERPAPI_KEY:+OK} SERPER=${SERPER_API_KEY:+OK} FIRECRAWL=${FIRECRAWL_API_KEY:+OK} OPENALEX=${OPENALEX_KEY:+OK} UNPAYWALL=${UNPAYWALL_EMAIL:+OK} EXA=${EXA_API_KEY:+OK} GITHUB=${GITHUB_TOKEN:+OK} LISTEN=${LISTEN_API_KEY:+OK} REDDIT_API=${REDDIT_CLIENT_ID:+OK}"
 python -m yt_dlp --version
 python -c "import youtube_transcript_api" 2>&1 || python -m pip install youtube-transcript-api $([ -z "$VIRTUAL_ENV" ] && echo "--user") 2>&1 | tail -3
 ```
@@ -252,30 +252,29 @@ curl -s "https://hn.algolia.com/api/v1/search?query=QUERY&tags=comment&numericFi
 ```
 Extract per hit: title, url, points, num_comments, author, created_at, objectID. HN skews technical/builder — note that lens when you synthesize.
 
-**Reddit (RSS + old-HTML — the JSON API is blocked, no app needed).** Reddit's `*.json` endpoints return HTTP 403 to all programmatic requests regardless of User-Agent or IP (verified residential AND datacenter), and self-serve script-app creation is now gated behind the Responsible Builder Policy — so the OAuth/`oauth.reddit.com` path is effectively dead for us. Route around it: `.rss` feeds and `old.reddit.com` HTML are both fully reachable (200 OK, verified 2026-06-08 from residential IP). No token, no app, no `.env` keys.
+**Reddit (found through Google search; Reddit's own API only with approval).** Reddit's [Responsible Builder Policy](https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy) (updated 2026-12-16) requires Reddit's explicit approval before any automated access to Reddit data, and `reddit.com/robots.txt` disallows all crawlers. So this skill does **not** fetch reddit.com, `old.reddit.com`, `.rss` feeds or `*.json` endpoints, and does not open Reddit in a browser. (The keyless RSS + old-HTML route used through v3.4.0 has also stopped working: search RSS returned 404 and then 429 on 2026-12-20.)
+
+Use the shared helper, which finds threads through Google with the Serper / SerpAPI keys:
 
 ```bash
-UA="windows:precisionfarms-research:v1.0 (by /u/galengrimm)"  # descriptive UA is required
-
-# 1. DISCOVER THREADS. Reddit's native search relevance is weak, so prefer
-#    SerpAPI/Serper `site:reddit.com QUERY` to FIND the right threads; use search
-#    RSS as a supplement. t = hour|day|week|month|year|all (set from the Pulse window).
-curl -s -A "$UA" "https://www.reddit.com/search.rss?q=QUERY&sort=top&t=month&limit=25"
-# or scope to a subreddit:
-curl -s -A "$UA" "https://www.reddit.com/r/SUBREDDIT/search.rss?q=QUERY&restrict_sr=1&sort=top&t=year"
-# Each Atom <entry>: title, author (/u/...), category (=subreddit), link.href (permalink),
-# updated. Self-posts carry body text in <content>; link posts don't.
-
-# 2. READ THE DISCUSSION (the gold is in the comments). Fetch the thread from
-#    old.reddit.com — server-rendered, comments live in <div class="md"> blocks. The
-#    www host is a JS shell and returns NO comments, so always rewrite www. -> old.
-curl -s -A "$UA" "https://old.reddit.com/r/SUBREDDIT/comments/POST_ID/?sort=top&limit=200"
-# Extract text from each <div class="md"> ... </div> block (strip tags, HTML-decode).
-# The first md block is usually the post body / subreddit sidebar; the rest are comments.
+# WINDOW = hour|day|week|month|year|all (from the Pulse window; "all" outside Pulse)
+python ~/.claude/skills/_research-lib/reddit_search.py "QUERY" --window WINDOW
+# one subreddit:          add --subreddit NAME
+# more or fewer threads:  --limit N (default 10)
+# structured output:      --json
 ```
-Pull the top 3-5 threads by relevance. Treat the result as an **anecdotal sample of top visible comments, not representative sentiment** — `limit=200` + `sort=top` don't capture full threads and overweight viral/old posts, so mix in a `sort=new` pass and vary the window. Skip `[deleted]`/`[removed]`/automod stubs (the first md block is usually the subreddit sidebar). If `old.reddit.com` serves a login wall or anti-bot interstitial instead of a real thread — it's a best-effort surface, not a stable API — fall back to the SerpAPI snippet for that thread. Extract per post: title, subreddit, author, permalink. From comment text: recurring complaints, praise, and unanswered questions.
 
-**Etiquette / compliance:** this reads public web pages (RSS + old-HTML), NOT the Data API, so the Responsible Builder Policy's API rules don't apply — but stay polite anyway: descriptive UA as shown, throttle ≥600ms between requests, cap at ~5 threads/run, retain nothing, skip private/quarantined/gated threads rather than retry-looping, and don't collect or retain personal/sensitive user data (derived notes + source URLs only). Do NOT attempt `oauth.reddit.com` or `*.json` — both are blocked and the script-app that would unlock them is gated behind a manual approval flow not worth pursuing for this use.
+It searches `site:reddit.com QUERY` on Serper (adding SerpAPI only when Serper finds fewer than 3 threads), keeps only real thread links, removes duplicates, and returns for each thread: title, subreddit, link, date when Google has one, and Google's preview text. Run 2-3 angled queries (plain, "worth it" / "problems", the product's subreddit) rather than one.
+
+**What search gives you, and what it doesn't.** It tells you which threads exist and roughly what each is about. The preview is Google's short excerpt, usually the opening of the post: it is not the discussion, and it has no vote or comment counts. So in the report:
+- List the relevant threads with their links, so the reader can open them on Reddit.
+- Treat previews as weak, anecdotal signal. Never present them as what "the comments" say, and don't build a consensus out of them.
+- Say in the report's gaps that Reddit comments were not read (unless the API tier below was on).
+- Carry the sentiment synthesis on Hacker News (whose comments you can read) and web sources.
+
+**Reddit Data API (optional, off until Reddit approves you).** If Reddit approves the user's request for non-commercial Data API access ([request form](https://support.reddithelp.com/hc/en-us/requests/new?ticket_form_id=14868593862164)), put `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` and `REDDIT_USERNAME` in the shared `.env`. The same command then also reads each top thread's post and top comments through `oauth.reddit.com` (read-only app token; at least 1.1 s between requests; 5 threads by default via `--max-threads`, 8 comments each via `--comments`) and adds points and comment counts. Each person who installs these skills needs their own approval; keys are never shared. If Reddit refuses the keys, the helper says so and still returns the search results.
+
+**Etiquette / compliance:** quote only short excerpts and cite threads by link. Don't record usernames (the helper drops them), don't infer sensitive traits (health, politics, sexual orientation) about Reddit users, and don't keep Reddit text beyond the report. Don't get around the policy by fetching Reddit another way (direct requests, browser automation, third-party scrapers). If a thread matters and the API tier is off, give the user the link to read, or ask them to paste the text.
 
 If HN returns nothing, broaden the query or drop the timestamp to check whether the topic is simply older than the window.
 
@@ -449,7 +448,7 @@ Synthesize what people are actually saying over the window. Cross-platform conve
 6. **Emerging vs settled** — what's new or gaining momentum vs. accepted wisdom?
 7. **Gaps** — what questions aren't being answered well anywhere?
 
-State the window explicitly ("past 30 days") and lead each source's findings with its engagement signal (upvotes / points / comment counts) so the reader can weight them. Cite real threads with links.
+State the window explicitly ("past 30 days") and lead each source's findings with its engagement signal (upvotes / points / comment counts) so the reader can weight them. Reddit threads found through search carry no vote or comment counts (only the Reddit API tier adds them); say so rather than guessing. Cite real threads with links.
 
 ## Step 6: OUTPUT
 

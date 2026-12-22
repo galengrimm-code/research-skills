@@ -79,6 +79,7 @@ The skills source from a single `.env` file (deep-research's) — no duplicates.
 | **Listen Notes** ([listennotes.com/api](https://listennotes.com/api)) | 30 results/query | `/research`, `/content-research` | Podcast search + transcripts |
 | **GitHub** ([github.com/settings/tokens](https://github.com/settings/tokens)) | 5,000 req/hour authenticated | All 3 skills | Code search, Security Advisory Database (CVE→package), repo discovery |
 | **Exa** ([exa.ai](https://exa.ai)) | $10 trial credits | `/research`, `/deep-research` | Semantic "find more like this" search |
+| **Reddit Data API** ([request access](https://support.reddithelp.com/hc/en-us/requests/new?ticket_form_id=14868593862164)) | Free for approved non-commercial use, 100 requests/min | `/research` (optional) | Top comments of Reddit threads. Off until Reddit approves your app; without it, `/research` still finds Reddit threads through Serper/SerpAPI search |
 
 ### Services with no auth required
 
