@@ -313,6 +313,9 @@ def markdown(out):
 
 
 def main(argv=None):
+    # Windows consoles and pipes default to cp1252, which cannot print emoji.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(description="Find Reddit threads via Google search.")
     p.add_argument("query")
     p.add_argument("--window", choices=list(TBS), default="all")
