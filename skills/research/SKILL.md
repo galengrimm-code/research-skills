@@ -368,7 +368,7 @@ curl -s -X POST "https://api.firecrawl.dev/v1/scrape" \
 
 **Fallback chain:**
 1. WebFetch (built-in)
-2. Playwright (`playwright-cli goto URL` → `playwright-cli snapshot`)
+2. Playwright (`playwright-cli open URL` → `playwright-cli snapshot` → `playwright-cli close`; playwright-cli 0.1.x needs `open` before `goto` works)
 3. Note "Source unavailable, analysis based on available context"
 
 ## Step 4.5: TRACE evidence chains (NEW v3.4.0)
