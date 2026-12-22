@@ -25,14 +25,21 @@ Or batch mode:
 Install requirements (the skill bootstrap should ensure these):
     pip install --user yt-dlp youtube-transcript-api faster-whisper
 
+If those live in a different Python from the one that imports this helper
+(for example a virtualenv, while the run uses the system `python3`), the
+helper finds that Python itself: set RESEARCH_PYTHON to its path, or put it
+first on PATH as `python` or `python3`.
+
 Whisper on Windows additionally requires nvidia-cublas-cu12 + nvidia-cudnn-cu12
 pip wheels AND the bootstrap script that prepends their bin/ dirs to PATH
 before importing faster_whisper (see content-research SKILL.md "Wave C-bis"
 for the boilerplate — same pattern applies here).
 """
 import glob
+import importlib.util
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -40,6 +47,64 @@ import time
 # Minimum transcript size (chars) below which we treat as failed —
 # guards against silent corruption from empty/tiny captions across all tiers.
 MIN_TRANSCRIPT_CHARS = 100
+
+
+def _find_tools_python():
+    """Return a Python that can run yt-dlp.
+
+    The helper is imported by whatever Python the research run uses. On
+    Linux that is often the system `python3`, which may not have yt-dlp,
+    youtube-transcript-api or faster-whisper even when another Python does.
+    Order: this interpreter if it has yt_dlp; else $RESEARCH_PYTHON; else
+    `python` then `python3` on PATH; else this interpreter.
+    """
+    if importlib.util.find_spec('yt_dlp') is not None:
+        return sys.executable
+    candidates = [
+        os.environ.get('RESEARCH_PYTHON'),
+        shutil.which('python'),
+        shutil.which('python3'),
+    ]
+    for cand in candidates:
+        if not cand or not os.path.exists(cand):
+            continue
+        try:
+            r = subprocess.run([cand, '-c', 'import yt_dlp'],
+                               capture_output=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if r.returncode == 0:
+            return cand
+    return sys.executable
+
+
+def _borrow_site_packages(py):
+    """Let tiers 2 and 3 import their packages from `py` when it is another
+    install of the same Python version. Appended, so this interpreter's own
+    packages still win."""
+    if py == sys.executable:
+        return
+    probe = ('import sys, sysconfig; '
+             'print("%d.%d" % sys.version_info[:2]); '
+             'print(sysconfig.get_path("purelib")); '
+             'print(sysconfig.get_path("platlib"))')
+    try:
+        r = subprocess.run([py, '-c', probe], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return
+    lines = r.stdout.split()
+    if r.returncode != 0 or len(lines) < 3:
+        return
+    if lines[0] != '%d.%d' % sys.version_info[:2]:
+        return  # different version: compiled packages would not load
+    for path in lines[1:]:
+        if os.path.isdir(path) and path not in sys.path:
+            sys.path.append(path)
+
+
+# Python used to run yt-dlp (tiers 1 and 3).
+TOOLS_PYTHON = _find_tools_python()
+_borrow_site_packages(TOOLS_PYTHON)
 
 
 def _safe_filename(s, max_len=80):
@@ -131,7 +196,7 @@ def _tier1_ytdlp(video_id, out_dir, title_hint=None):
     started_at = time.time()
     try:
         result = subprocess.run(
-            [sys.executable, '-m', 'yt_dlp',
+            [TOOLS_PYTHON, '-m', 'yt_dlp',
              '--skip-download', '--write-auto-subs', '--write-subs',
              '--sub-lang', 'en', '--sub-format', 'vtt',
              # Use only {id} in output — keeps filename consistent across all 3 tiers
@@ -224,7 +289,7 @@ def _tier3_whisper(video_id, out_dir, title_hint=None, whisper_model='large-v3-t
     started_at = time.time()
     try:
         subprocess.run(
-            [sys.executable, '-m', 'yt_dlp',
+            [TOOLS_PYTHON, '-m', 'yt_dlp',
              '--extract-audio', '--audio-format', 'mp3',
              '-o', '%(id)s.%(ext)s',
              '--ignore-errors',
