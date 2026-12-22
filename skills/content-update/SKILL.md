@@ -145,7 +145,7 @@ For each source with `new_ids` / `new_urls` / `new_snippets`:
 - For podcast (Listen Notes): metadata is enough for the update log; audio MP3 + Whisper transcription on demand only (ask user if they want it).
 - For SerpAPI: write NEW snippets to a NEW dated file alongside the existing one — `05_social/social-snippets-updates-{run_date}.md` or `04_press/press-list-updates-{run_date}.md`. Do NOT modify the original `social-snippets.md` / `press-list.md`. Append-only contract (Step 7) applies — existing captured files are immutable history.
 
-**Budget check before fetching:** Firecrawl credit balance check (`/v1/team/credit-usage`). If estimated cost > 20% of remaining credits, ask the user to confirm before proceeding.
+**Budget check before fetching:** Firecrawl credit balance check (`/v2/team/credit-usage`, which reports `.data.remainingCredits`). If estimated cost > 20% of remaining credits, ask the user to confirm before proceeding.
 
 ---
 

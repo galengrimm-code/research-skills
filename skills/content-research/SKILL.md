@@ -269,6 +269,8 @@ curl -s "https://api.firecrawl.dev/v2/team/credit-usage" -H "Authorization: Bear
 ```
 If `data.remainingCredits` < 100 and the archive will need 30+ pages, warn the user before proceeding — either upgrade Firecrawl, use WebFetch fallback (slower fidelity), or scope down the archive (skip retail pages, skip parent-entity sites). The skill should not silently burn through the last 100 credits.
 
+> **Firecrawl API version (checked 2026-12-20):** Firecrawl retired its v1 API. The old address `https://api.firecrawl.dev/v1/...` now returns `410 Gone` ("/v1/scrape is deprecated. Use /v2/scrape instead"). Use `https://api.firecrawl.dev/v2/...`: `/v2/scrape` takes the same JSON body and still returns `.data.markdown`; `/v2/team/credit-usage` reports the balance as `.data.remainingCredits`. Migration guide: https://docs.firecrawl.dev/migrate-to-v2
+
 **WebFetch tier (Claude built-in, free) is useful for:** Wikipedia entries, .edu/.gov pages about the target, simple blog posts the target is referenced in. Reserve Firecrawl for the target's own marketing site (typically JS-heavy), shop pages, complex modern WordPress sites.
 
 

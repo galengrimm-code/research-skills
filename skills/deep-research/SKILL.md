@@ -238,6 +238,8 @@ curl -s "https://api.firecrawl.dev/v2/team/credit-usage" -H "Authorization: Bear
 ```
 If `data.remainingCredits` < 50, warn user and aggressively prefer WebFetch.
 
+> **Firecrawl API version (checked 2026-12-20):** Firecrawl retired its v1 API. The old address `https://api.firecrawl.dev/v1/...` now returns `410 Gone` ("/v1/scrape is deprecated. Use /v2/scrape instead"). Use `https://api.firecrawl.dev/v2/...`: `/v2/scrape` takes the same JSON body and still returns `.data.markdown`; `/v2/team/credit-usage` reports the balance as `.data.remainingCredits`. Migration guide: https://docs.firecrawl.dev/migrate-to-v2
+
 **For articles/web pages, use Firecrawl (tier 2):**
 ```bash
 curl -s -X POST "https://api.firecrawl.dev/v2/scrape" \
@@ -481,6 +483,7 @@ Use the Agent tool to parallelize independent work:
 |-------|--------|
 | API key missing | Tell user which key, link to signup page |
 | Firecrawl 402 (credits exhausted) | Fall back to WebFetch, then Playwright |
+| Firecrawl 410 (Gone) | That API version was retired (v1 went away in 2026). Use the `/v2/` address; see https://docs.firecrawl.dev/migrate-to-v2 |
 | Firecrawl 429 (rate limit) | Wait 5s, retry once, then fall back |
 | yt-dlp no subtitles found | Note "No transcript available" in output |
 | SerpAPI 429 | Use Serper results only |
