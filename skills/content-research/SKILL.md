@@ -518,6 +518,30 @@ print(f'\nTOTAL: {total_audio/60:.1f} min audio -> {total_time/60:.1f} min wall,
 - `vad_filter=True` skips silent sections and music intros — critical for clean output
 - Always set `language='en'` if the podcast is English — skips the language detection step and saves time
 
+### Wave C-tris: DELETE the source audio once transcribed (mandatory disk hygiene)
+
+**The transcript is the deliverable; the audio is spent source. Once an episode is transcribed, delete its audio file.** Podcast audio for a single person routinely runs **3–6 GB** — it is by far the largest thing a content-research run leaves on disk, and it is pure redundant source: the `.txt` transcript is what every downstream report and index references, and the raw audio is re-downloadable from the feed (episode IDs live in `recipe.yaml` / the podcast catalog) if a future re-transcription with a better model is ever wanted.
+
+Run this immediately after the transcription loop finishes — it deletes only files whose transcript is verified present and non-trivial (>500 bytes), so a failed/partial transcription keeps its audio for a retry:
+
+```python
+import os, glob
+AUDIO_DIR, OUT_DIR = 'audio', 'transcripts'   # adjust to the run's paths
+freed = kept = 0
+for mp3 in glob.glob(os.path.join(AUDIO_DIR, '*.mp3')) + glob.glob(os.path.join(AUDIO_DIR, '*.m4a')):
+    txt = os.path.join(OUT_DIR, os.path.splitext(os.path.basename(mp3))[0] + '.txt')
+    if os.path.exists(txt) and os.path.getsize(txt) > 500:
+        freed += os.path.getsize(mp3); os.remove(mp3)
+    else:
+        kept += 1  # no valid transcript — keep audio for retry, flag it
+print(f'Freed {freed/1e9:.2f} GB; kept {kept} un-transcribed audio file(s)')
+# Remove the audio dir only if now empty:
+try: os.rmdir(AUDIO_DIR); print('audio/ removed (empty)')
+except OSError: pass
+```
+
+This is a **wired gate, not a reminder** — do it every run, unconditionally, the moment transcripts verify. Never leave a corpus carrying gigabytes of already-transcribed audio.
+
 ### Wave D: Social snippets
 
 Meta / LinkedIn block direct scraping. **Instead**, run multiple SerpAPI queries and aggregate Google-indexed snippets:
